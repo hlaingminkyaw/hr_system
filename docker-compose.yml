@@ -1,0 +1,73 @@
+version: '3.8'
+ 
+services:
+ 
+  laundry_hr_db:
+    image: mysql:8
+    container_name: larundry_db
+    volumes:
+      -  laundry_hr_db_data:/var/lib/mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 1234QWEasz
+      MYSQL_DATABASE: laundry_hr
+      MYSQL_USER: laundry_hr
+      MYSQL_PASSWORD: 1234QWEasz
+    networks:
+      - laundry_hr
+ 
+  laundry_hr_web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laundry_hr_web
+    restart: unless-stopped
+    tty: true
+    expose:
+      - "9000"
+    volumes:
+      - ./:/var/www/laundry_hr
+      - /opt/csv/:/var/www/laundry_hr/public/zktEco/
+     
+      
+    environment:
+      DB_HOST: laundry_hr_db:3306
+      DB_DATABASE: laundry_hr
+      DB_USERNAME: laundry_hr
+      DB_PASSWORD: 1234QWEasz
+      
+    networks:
+      - laundry_hr    
+  
+  report_nginx:
+    image: nginx:alpine
+    container_name: laundry_hr_nginx
+    restart: unless-stopped
+    tty: true
+    ports:
+      - "8082:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - .:/var/www/laundry_hr
+    depends_on:
+      - laundry_hr_web
+    networks:
+      - laundry_hr
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: laundry_phpmyadmin
+    restart: always
+    ports:
+      - "9082:80"
+    environment:
+      PMA_HOST: laundry_hr_db
+      MYSQL_ROOT_PASSWORD: 1234QWEasz
+    networks:
+      - laundry_hr
+ 
+volumes:
+  laundry_hr_db_data:
+networks:
+  laundry_hr:
+    driver: bridge
